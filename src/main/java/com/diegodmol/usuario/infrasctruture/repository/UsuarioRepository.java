@@ -11,4 +11,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
     @Transactional
     void deleteByEmail(String email);
+
+    boolean existsByEmail(String email);
+
 }
