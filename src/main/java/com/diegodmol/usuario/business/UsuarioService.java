@@ -1,11 +1,18 @@
 package com.diegodmol.usuario.business;
 
 import com.diegodmol.usuario.business.converter.UsuarioConverter;
+import com.diegodmol.usuario.business.dto.EnderecoDTO;
+import com.diegodmol.usuario.business.dto.TelefoneDTO;
 import com.diegodmol.usuario.business.dto.UsuarioDTO;
+import com.diegodmol.usuario.infrasctruture.entities.Endereco;
+import com.diegodmol.usuario.infrasctruture.entities.Telefone;
 import com.diegodmol.usuario.infrasctruture.entities.Usuario;
 import com.diegodmol.usuario.infrasctruture.exceptions.ConflictException;
 import com.diegodmol.usuario.infrasctruture.exceptions.ResourceNotFoundException;
+import com.diegodmol.usuario.infrasctruture.repository.EnderecoRepository;
+import com.diegodmol.usuario.infrasctruture.repository.TelefoneRepository;
 import com.diegodmol.usuario.infrasctruture.repository.UsuarioRepository;
+import com.diegodmol.usuario.infrasctruture.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,6 +24,10 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final UsuarioConverter usuarioConverter;
     private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+    private final EnderecoRepository enderecoRepository;
+    private final TelefoneRepository telefoneRepository;
+
 
     public UsuarioDTO salvarUsuario(UsuarioDTO usuarioDTO) {
         emailExiste(usuarioDTO.getEmail());
@@ -40,12 +51,36 @@ public class UsuarioService {
         return usuarioRepository.existsByEmail(email);
     }
 
-    public void deletaUsuarioPorEmail(String email){
+    public void deletaUsuarioPorEmail(String email) {
         usuarioRepository.deleteByEmail(email);
     }
 
-    public Usuario buscarUsuarioPorEmail(String email){
-        return usuarioRepository.findByEmail(email).orElseThrow(
-                () -> new ResourceNotFoundException("Email não encontrado" + email));
+    public UsuarioDTO buscarUsuarioPorEmail(String email) {
+        return usuarioConverter.paraUsuarioDTO(usuarioRepository.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("Email não encontrado " + email)));
+    }
+
+    public UsuarioDTO atualizarDadosUsuario(String token, UsuarioDTO usuarioDTO) {
+        //BUscamos por token para tirar a obrigatoriedade do usuario passar o e-mail(Front)
+        String email = jwtUtil.extrairEmailToken(token.substring(7));
+
+        usuarioDTO.setSenha(usuarioDTO.getSenha() != null ? passwordEncoder.encode(usuarioDTO.getSenha()) : null);
+
+        Usuario usuarioEntity = usuarioRepository.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("Email não encontrado" + email));
+
+        Usuario usuario = usuarioConverter.updateUsuario(usuarioDTO, usuarioEntity);
+        usuario.setSenha(passwordEncoder.encode(usuario.getPassword()));
+        return usuarioConverter.paraUsuarioDTO(usuarioRepository.save(usuario));
+    }
+
+    public EnderecoDTO atualizarEndereco(Long idEndereco, EnderecoDTO enderecoDTO) {
+        Endereco entity = enderecoRepository.findById(idEndereco).orElseThrow(() -> new ResourceNotFoundException("Endereço não encontrado"));
+        Endereco endereco = usuarioConverter.updateEndereco(enderecoDTO, entity);
+        return usuarioConverter.paraEnderecoDTO(enderecoRepository.save(endereco));
+    }
+
+    public TelefoneDTO atualizarTelefone(Long idTelefone, TelefoneDTO telefoneDTO) {
+        Telefone entity = telefoneRepository.findById(idTelefone).orElseThrow(() -> new ResourceNotFoundException("Telefone não encontrado"));
+        Telefone telefone = usuarioConverter.updateTelefone(telefoneDTO, entity);
+        return usuarioConverter.paraTelefoneDTO(telefoneRepository.save(telefone));
     }
 }
