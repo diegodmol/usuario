@@ -25,12 +25,19 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.salvarUsuario(usuarioDTO));
     }
 
+    @PostMapping("/telefone")
+    public ResponseEntity<TelefoneDTO> salvarTelefone(@RequestBody TelefoneDTO telefoneDTO, @RequestHeader("Authorization") String token) {
+        return ResponseEntity.ok(usuarioService.salvarTelefone(token, telefoneDTO));
+    }
+
+    @PostMapping("/endereco)")
+    public ResponseEntity<EnderecoDTO> salvarEndereco(@RequestBody EnderecoDTO enderecoDTO, @RequestHeader("Authorization") String token) {
+        return ResponseEntity.ok(usuarioService.salvarEndereco(token, enderecoDTO));
+    }
+
     @PostMapping("/login")
     public String login(@RequestBody UsuarioDTO usuarioDTO) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(usuarioDTO.getEmail(),
-                        usuarioDTO.getSenha())
-        );
+        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(usuarioDTO.getEmail(), usuarioDTO.getSenha()));
         return "Bearer " + jwtUtil.generateToken(authentication.getName());
     }
 
@@ -46,20 +53,17 @@ public class UsuarioController {
     }
 
     @PutMapping
-    public ResponseEntity<UsuarioDTO> atualizarUsuario(@RequestBody UsuarioDTO usuarioDTO,
-                                                       @RequestHeader("Authorization") String token) {
+    public ResponseEntity<UsuarioDTO> atualizarUsuario(@RequestBody UsuarioDTO usuarioDTO, @RequestHeader("Authorization") String token) {
         return ResponseEntity.ok(usuarioService.atualizarDadosUsuario(token, usuarioDTO));
     }
 
     @PutMapping("/telefone")
-    public ResponseEntity<TelefoneDTO> atualizarTelefone(@RequestBody TelefoneDTO telefoneDTO,
-                                                         @RequestParam("id") Long id) {
+    public ResponseEntity<TelefoneDTO> atualizarTelefone(@RequestBody TelefoneDTO telefoneDTO, @RequestParam("id") Long id) {
         return ResponseEntity.ok(usuarioService.atualizarTelefone(id, telefoneDTO));
     }
 
     @PutMapping("/endereco")
-    public ResponseEntity<EnderecoDTO> atualizarEndereco(@RequestBody EnderecoDTO enderecoDTO,
-                                                         @RequestParam("id") Long id) {
+    public ResponseEntity<EnderecoDTO> atualizarEndereco(@RequestBody EnderecoDTO enderecoDTO, @RequestParam("id") Long id) {
         return ResponseEntity.ok(usuarioService.atualizarEndereco(id, enderecoDTO));
     }
 }
